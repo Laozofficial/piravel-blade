@@ -1,0 +1,15 @@
+@extends('layouts.app')
+@section('title', $pageTitle)
+@section('nav')
+    @parent | Home
+@endsection
+@section('content')
+    <p>Welcome, {{ $user.name }}.</p>
+    @include('partials.greeting', {'mood': 'happy'})
+    @includeIf('partials.missing')
+    @includeWhen($user.admin, 'partials.admin')
+    @each('partials.item', $items, 'item', 'partials.empty')
+@endsection
+@push('scripts')<script>one</script>@endpush
+@push('scripts')<script>two</script>@endpush
+@prepend('scripts')<script>zero</script>@endprepend

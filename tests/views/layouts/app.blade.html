@@ -1,0 +1,6 @@
+<!doctype html>
+<title>@yield('title', 'Default title')</title>
+<nav>@section('nav')Site nav@show</nav>
+<main>@yield('content')</main>
+<footer>@hasSection('footer')@yield('footer')@else default footer@endif</footer>
+@stack('scripts')

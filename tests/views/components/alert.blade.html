@@ -1,0 +1,5 @@
+@props(['type' => 'info', 'message'])
+<div {{ $attributes.merge({'class': 'alert alert-' + $type}) }}>
+    @isset($title)<strong>{{ $title }}</strong>@endisset
+    {{ $message ?? $slot }}
+</div>

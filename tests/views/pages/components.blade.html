@@ -1,0 +1,8 @@
+<x-alert type="error" :message="$error" class="mb-4" id="first" />
+<x-alert>
+    <x-slot:title>Heads up</x-slot>
+    Body text with {{ $error }}
+</x-alert>
+<x-card><x-slot name="header">Top</x-slot>Inside</x-card>
+<x-forms.input name="email" label="E-mail" required placeholder="you@{{ $domain }}" />
+<x-menu color="red"><x-menu.item>One</x-menu.item><x-menu.item>Two</x-menu.item></x-menu>
