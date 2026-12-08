@@ -155,7 +155,13 @@ def _translateOne(source: str) -> str:
             position += 2
             continue
         if two == "->":
-            # an arrow outside a $chain: `foo()->bar` on a plain call
+            # an arrow outside a $chain: `auth()->user()` on a plain call reads like the dot form
+            match = _IDENTIFIER.match(source, position + 2)
+            if match is not None and output and _endsChainable(output[-1]):
+                start = _groupStart(output)
+                output[start:] = [f"_dot({''.join(output[start:])}, {match.group(0)!r})"]
+                position = match.end()
+                continue
             output.append(".")
             position += 2
             continue
