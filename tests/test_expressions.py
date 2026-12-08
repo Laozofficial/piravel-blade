@@ -15,6 +15,10 @@ from piravel_blade import translate
     ("['a' => 1, 'b' => $x]", "{'a': 1, 'b': x}"),
     ("['btn', 'active' => $on]", "['btn', {'active': on}]"),
     ("[1, 2]", "[1, 2]"),
+    ("auth().user().name", "_dot(_dot(auth(), 'user')(), 'name')"),
+    ("auth()->user()->name", "_dot(_dot(auth(), 'user')(), 'name')"),
+    ("config('app.name').upper()", "_dot(config('app.name'), 'upper')()"),
+    ("($a + $b).real", "_dot((a + b), 'real')"),
 ])
 def test_translation(blade, python):
     assert translate(blade) == python

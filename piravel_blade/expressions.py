@@ -235,7 +235,28 @@ def _endsChainable(piece: str) -> bool:
 
 
 def _groupStart(output: list[str]) -> int:
-    return len(output) - 1
+    """Where the operand a trailing `.name` applies to begins: `auth().user()` is one operand, not `)`."""
+    index = len(output) - 1
+    while True:
+        if output[index] in (")", "]"):
+            depth = 0
+            while index >= 0:
+                if output[index] in (")", "]"):
+                    depth += 1
+                elif output[index] in ("(", "["):
+                    depth -= 1
+                    if depth == 0:
+                        break
+                index -= 1
+            index = max(index, 0)
+        if index > 0 and (_NAME.match(output[index - 1]) or _endsChainable(output[index - 1])):
+            index -= 1
+            if output[index] in (")", "]"):
+                continue
+        return index
+
+
+_NAME = re.compile(r"^[A-Za-z_]\w*$")
 
 
 def _stringEnd(source: str, start: int) -> int:
