@@ -53,6 +53,18 @@ def dot(target: Any, name: str) -> Any:
             raise BladeError(f"{type(target).__name__} has no attribute or key named \"{name}\".") from None
 
 
+def concat(*values: Any) -> str:
+    """PHP's `.` operator: `'Edit ' . $post->title`. Like PHP, null is empty, true is "1", false is empty."""
+    def asText(value: Any) -> str:
+        if value is None or value is False:
+            return ""
+        if value is True:
+            return "1"
+        return str(value)
+
+    return "".join(asText(value) for value in values)
+
+
 def coalesce(*attempts: Callable[[], Any]) -> Any:
     """`$a ?? $b`: the first value that exists and is not None, swallowing missing names."""
     for attempt in attempts[:-1]:
