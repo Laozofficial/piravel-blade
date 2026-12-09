@@ -35,7 +35,8 @@ from fang.runtime import (
     toJson,
 )
 
-EXTENSIONS = (".fang.html", ".fang.php", ".html")
+# Templates are .fang.html. A plain .html file is found too, for pages with no Fang syntax.
+EXTENSIONS = (".fang.html", ".html")
 
 
 class View:

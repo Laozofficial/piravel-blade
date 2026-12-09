@@ -6,10 +6,20 @@ Every release of venom-fang is listed here, newest first. The format follows
 (`0.x` now, `1.x` after 1.0) and each one is tagged, so any version can be installed,
 read and patched:
 
-    pip install "venom-fang==0.0.2"
+    pip install "venom-fang==0.0.3"
     git checkout v0.0.1
 
 ## [Unreleased]
+
+## [0.0.3] - 2026-12-09
+
+### Removed
+
+- Templates named `.fang.php` are no longer found. Name them `.fang.html`.
+
+### Fixed
+
+- `fang.__version__` reports the installed version.
 
 ## [0.0.2] - 2026-12-09
 
@@ -21,6 +31,7 @@ read and patched:
 
 The first release. The Fang template engine.
 
-[Unreleased]: https://github.com/Laozofficial/venom-fang/compare/v0.0.2...0.x
+[Unreleased]: https://github.com/Laozofficial/venom-fang/compare/v0.0.3...0.x
+[0.0.3]: https://github.com/Laozofficial/venom-fang/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/Laozofficial/venom-fang/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/Laozofficial/venom-fang/releases/tag/v0.0.1
