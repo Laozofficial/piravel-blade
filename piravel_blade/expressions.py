@@ -7,6 +7,7 @@ Blade expressions are Python with Laravel's spelling where the two differ:
     {{ $items[0].title }}            -> _dot(items[0], 'title')
     {{ $user.posts().count() }}      -> _dot(_dot(user, 'posts')(), 'count')()
     {{ $name ?? 'Guest' }}           -> _coalesce(lambda: name, lambda: 'Guest')
+    {{ 'Edit ' . $post->title }}     -> _concat('Edit ', _dot(post, 'title'))
     @if($a && !$b || $c)             -> if a and not b or c:
     {{ count($items) }}              -> len(items)
     true / false / null              -> True / False / None
@@ -103,6 +104,48 @@ def _splitTernary(source: str) -> tuple[str, str, str] | None:
 
 
 def _translateOne(source: str) -> str:
+    pieces = _splitConcatenation(source)
+    if len(pieces) > 1:
+        return "_concat(" + ", ".join(_translateOne(piece.strip()) for piece in pieces) + ")"
+    return _translatePiece(source)
+
+
+def _splitConcatenation(source: str) -> list[str]:
+    """Split on PHP's string `.` at the top level. A dot is concatenation when it has a space on
+    either side or a variable or string right after it: `'a' . $b`, `$a.' x'`, `$a.$b`. A dot
+    glued to a name on both sides (`$post.title`) reads an attribute, and `1.5` stays a number."""
+    pieces: list[str] = []
+    depth = 0
+    position = 0
+    start = 0
+    while position < len(source):
+        character = source[position]
+        if character in "'\"":
+            position = _stringEnd(source, position)
+            continue
+        if character in "([{":
+            depth += 1
+        elif character in ")]}":
+            depth -= 1
+        elif character == "." and depth == 0 and _isConcatenationDot(source, position):
+            pieces.append(source[start:position])
+            start = position + 1
+        position += 1
+    pieces.append(source[start:])
+    return pieces if len(pieces) > 1 and all(piece.strip() for piece in pieces) else [source]
+
+
+def _isConcatenationDot(source: str, position: int) -> bool:
+    before = source[position - 1] if position > 0 else ""
+    after = source[position + 1] if position + 1 < len(source) else ""
+    if source.startswith("...", position) or (position > 0 and source[position - 1] == "."):
+        return False
+    if before.isdigit() and after.isdigit():
+        return False
+    return before.isspace() or after.isspace() or after in "$'\""
+
+
+def _translatePiece(source: str) -> str:
     output: list[str] = []
     position = 0
     length = len(source)

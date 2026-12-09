@@ -38,5 +38,5 @@ def test_null_coalescing_and_ternary():
 
 
 def test_strings_are_left_alone():
-    assert translate("'$not->a var' . $x") == "'$not->a var' . x"
+    assert translate("'$not->a var' . $x") == "_concat('$not->a var', x)"
     assert translate('"a && b"') == '"a && b"'
