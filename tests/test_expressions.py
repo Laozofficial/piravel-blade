@@ -1,9 +1,9 @@
 import pytest
 
-from piravel_blade import translate
+from fang import translate
 
 
-@pytest.mark.parametrize("blade, python", [
+@pytest.mark.parametrize("fang, python", [
     ("$post.author.name", "_dot(_dot(post, 'author'), 'name')"),
     ("$post->author->name", "_dot(_dot(post, 'author'), 'name')"),
     ("$items[0].title", "_dot(items[0], 'title')"),
@@ -20,8 +20,8 @@ from piravel_blade import translate
     ("config('app.name').upper()", "_dot(config('app.name'), 'upper')()"),
     ("($a + $b).real", "_dot((a + b), 'real')"),
 ])
-def test_translation(blade, python):
-    assert translate(blade) == python
+def test_translation(fang, python):
+    assert translate(fang) == python
 
 
 def test_boolean_operators_and_literals():

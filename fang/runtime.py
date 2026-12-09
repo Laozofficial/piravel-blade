@@ -15,7 +15,7 @@ class HtmlString(str):
         return str(this)
 
 
-class BladeError(Exception):
+class FangError(Exception):
     def __init__(this, message: str, view: str | None = None, line: int | None = None) -> None:
         this.view = view
         this.line = line
@@ -36,21 +36,21 @@ def escape(value: Any) -> str:
 def dot(target: Any, name: str) -> Any:
     """`$post.author.name`: an attribute when the object has one, else a key when it is a dict."""
     if target is None:
-        raise BladeError(f"Trying to read \"{name}\" on null. Check the variable before this one in the chain.")
+        raise FangError(f"Trying to read \"{name}\" on null. Check the variable before this one in the chain.")
     if isinstance(target, dict):
         if name in target:
             return target[name]
         attribute = getattr(target, name, _MISSING)
         if attribute is not _MISSING:
             return attribute
-        raise BladeError(f"Key \"{name}\" is not in the dict. Available keys: {', '.join(map(str, target))[:200]}")
+        raise FangError(f"Key \"{name}\" is not in the dict. Available keys: {', '.join(map(str, target))[:200]}")
     try:
         return getattr(target, name)
     except AttributeError:
         try:
             return target[name]
         except (TypeError, KeyError, IndexError):
-            raise BladeError(f"{type(target).__name__} has no attribute or key named \"{name}\".") from None
+            raise FangError(f"{type(target).__name__} has no attribute or key named \"{name}\".") from None
 
 
 def concat(*values: Any) -> str:
@@ -70,7 +70,7 @@ def coalesce(*attempts: Callable[[], Any]) -> Any:
     for attempt in attempts[:-1]:
         try:
             value = attempt()
-        except (NameError, BladeError, KeyError, AttributeError, IndexError):
+        except (NameError, FangError, KeyError, AttributeError, IndexError):
             continue
         if value is not None:
             return value

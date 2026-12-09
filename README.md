@@ -1,7 +1,7 @@
-# piravel-blade
+# venom-fang
 
 Laravel's Blade, compiled to Python. The template engine of
-[Piravel](https://github.com/Laozofficial/piravel), usable on its own.
+[Venom](https://github.com/Laozofficial/venom), usable on its own.
 
 ```html
 @extends('layouts.app')
@@ -27,15 +27,15 @@ Laravel's Blade, compiled to Python. The template engine of
 @push('scripts')<script src="/js/post.js"></script>@endpush
 ```
 
-Blade templates and tutorials paste in unchanged: `{{ }}` escapes, `{!! !!}` does not,
+Fang templates and tutorials paste in unchanged: `{{ }}` escapes, `{!! !!}` does not,
 `$post->author->name` works and so does the shorter `$post.author.name`. Expressions are
 Python with Laravel's spelling: `&&`, `||`, `!`, `??`, `a ? b : c`, `true`, `null`,
 `count($x)` and `['key' => value]` arrays all translate.
 
 ```python
-from piravel_blade import Blade
+from fang import Fang
 
-blade = Blade(['resources/views'], cachePath='storage/framework/views')
+blade = Fang(['resources/views'], cachePath='storage/framework/views')
 html = blade.render('posts.show', {'post': post, 'flash': 'Saved.'})
 
 blade.share('appName', 'My App')
@@ -54,15 +54,15 @@ blade.if_('admin', lambda: currentUser().isAdmin)
   `@include` `@includeIf` `@includeWhen` `@includeUnless` `@includeFirst`, `@each`
 - Stacks: `@push` `@prepend` `@stack` `@once` `@pushOnce`
 - Components: `<x-name>` tags with `:bound` attributes, `<x-slot:name>`, `@props`, `@aware`,
-  `$slot`, `$attributes.merge()`; `components/card.blade.html` or `components/card/index.blade.html`
+  `$slot`, `$attributes.merge()`; `components/card.fang.html` or `components/card/index.fang.html`
 - Forms: `@csrf`, `@method`, `@class`, `@style`, `@checked` `@selected` `@disabled`
   `@readonly` `@required`
-- Code: `@python ... @endpython` (and `@php` as an alias), custom `Blade.directive()` and
-  `Blade.if_()`
+- Code: `@python ... @endpython` (and `@php` as an alias), custom `Fang.directive()` and
+  `Fang.if_()`
 
 ## Errors teach
 
-A failing template raises `BladeError` with the view name and the template line, and an
+A failing template raises `FangError` with the view name and the template line, and an
 undefined variable says what to pass from the controller:
 
 ```
@@ -73,8 +73,8 @@ or guard it with @isset or ??. (view [pages.broken], line 3)
 ## Development
 
 ```
-git clone https://github.com/Laozofficial/piravel-blade
-cd piravel-blade
+git clone https://github.com/Laozofficial/venom-fang
+cd venom-fang
 pip install -e ".[dev]"
 pytest
 ```

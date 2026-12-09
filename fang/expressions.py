@@ -1,6 +1,6 @@
-"""Turns a Blade expression into Python.
+"""Turns a Fang expression into Python.
 
-Blade expressions are Python with Laravel's spelling where the two differ:
+Fang expressions are Python with Laravel's spelling where the two differ:
 
     {{ $post.author.name }}          -> _dot(_dot(post, 'author'), 'name')
     {{ $post->author->name }}        -> the same

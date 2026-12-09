@@ -1,4 +1,4 @@
-"""Compiles a Blade template into Python source.
+"""Compiles a Fang template into Python source.
 
 The output is a flat module: text becomes `__w('...')`, `{{ }}` becomes `__e(expr)`, and
 each directive becomes the Python statement it stands for. Every generated line remembers
@@ -12,9 +12,9 @@ import textwrap
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from piravel_blade.expressions import splitArguments, translate, variableName
+from fang.expressions import splitArguments, translate, variableName
 
-PARENT_PLACEHOLDER = "@@PIRAVEL_PARENT@@"
+PARENT_PLACEHOLDER = "@@VENOM_PARENT@@"
 
 
 @dataclass

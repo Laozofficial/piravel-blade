@@ -2,11 +2,11 @@ import pathlib
 
 import pytest
 
-from piravel_blade import Blade
+from fang import Fang
 
 VIEWS = pathlib.Path(__file__).parent / "views"
 
 
 @pytest.fixture
-def blade():
-    return Blade([VIEWS])
+def fang():
+    return Fang([VIEWS])

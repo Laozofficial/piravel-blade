@@ -1,11 +1,11 @@
 """PHP's string `.`: `'Edit ' . $post->title` joins strings; a glued dot still reads an attribute."""
 
-from piravel_blade import Blade, translate
+from fang import Fang, translate
 
 
 def render(tmp_path, template, data):
-    (tmp_path / "page.blade.html").write_text(template, encoding="utf-8")
-    return Blade([tmp_path]).render("page", data)
+    (tmp_path / "page.fang.html").write_text(template, encoding="utf-8")
+    return Fang([tmp_path]).render("page", data)
 
 
 def test_spaced_dots_and_dots_before_variables_or_strings_concatenate():
@@ -32,6 +32,6 @@ def test_null_and_booleans_concatenate_like_php(tmp_path):
 
 
 def test_section_titles_can_concatenate(tmp_path):
-    (tmp_path / "layout.blade.html").write_text("<title>@yield('title')</title>", encoding="utf-8")
+    (tmp_path / "layout.fang.html").write_text("<title>@yield('title')</title>", encoding="utf-8")
     html = render(tmp_path, "@extends('layout')\n@section('title', 'Edit ' . $post->title)", {"post": {"title": "Hi"}})
     assert "<title>Edit Hi</title>" in html
