@@ -682,7 +682,7 @@ def _parseAttributes(attributes: str) -> dict[str, str]:
         if name.startswith("::"):
             parsed[name[1:]] = _attributeStringToPython(value)
         elif name.startswith(":"):
-            parsed[name[1:]] = translate(value.strip("\"'")) if value is not None else "True"
+            parsed[name[1:]] = translate(_unquoteOnce(value)) if value is not None else "True"
         elif name.startswith("@"):
             parsed[name] = _attributeStringToPython(value)
         elif value is None:
@@ -690,6 +690,13 @@ def _parseAttributes(attributes: str) -> dict[str, str]:
         else:
             parsed[name] = _attributeStringToPython(value)
     return parsed
+
+
+def _unquoteOnce(value: str) -> str:
+    """Only the attribute's own quotes come off: `:url="'https://x.test'"` keeps the string inside."""
+    if len(value) >= 2 and value[0] in "\"'" and value[-1] == value[0]:
+        return value[1:-1]
+    return value
 
 
 def _attributeStringToPython(value: str | None) -> str:

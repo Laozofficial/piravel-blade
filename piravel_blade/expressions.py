@@ -176,6 +176,14 @@ def _translateOne(source: str) -> str:
             position = _consumeChain(source, position, output, len(output) - 1)
             continue
 
+        if character == "(":
+            end = _groupEnd(source, position)
+            output.append("(")
+            output.append(_translateArguments(source[position + 1:end - 1]))
+            output.append(")")
+            position = end
+            continue
+
         if character == "." and output and _endsChainable(output[-1]) and position + 1 < length and _IDENTIFIER_START.match(source[position + 1]):
             # `len($items).bit_length()` style: a dot after a call or bracket group continues as _dot too
             match = _IDENTIFIER.match(source, position + 1)
@@ -206,11 +214,26 @@ def _consumeChain(source: str, position: int, output: list[str], chainStart: int
         if source[position] in "([":
             end = _groupEnd(source, position)
             inner = source[position + 1:end - 1]
-            output[chainStart:] = [f"{''.join(output[chainStart:])}{source[position]}{_translateOne(inner)}{source[end - 1]}"]
+            output[chainStart:] = [f"{''.join(output[chainStart:])}{source[position]}{_translateArguments(inner)}{source[end - 1]}"]
             position = end
             continue
         break
     return position
+
+
+def _translateArguments(inner: str) -> str:
+    """Each argument of a call is a full expression of its own, so `strip_tags($header ?? '')`
+    and `route('show', $post->id ?: 1)` translate inside the parentheses too."""
+    if not inner.strip():
+        return ""
+    pieces = []
+    for piece in _splitTopLevel(inner, ","):
+        name, equals, value = piece.partition("=")
+        if equals and _NAME.match(name.strip()) and not value.startswith("=") and not name.rstrip().endswith(("!", "<", ">")):
+            pieces.append(f"{name.strip()}={translate(value)}")
+        else:
+            pieces.append(translate(piece))
+    return ", ".join(pieces)
 
 
 def _translateArray(inner: str) -> str:
