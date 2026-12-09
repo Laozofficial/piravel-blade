@@ -2,11 +2,11 @@ import datetime
 
 import pytest
 
-from piravel_blade import Blade, BladeError
+from fang import Fang, FangError
 
 
 def render(source, **data):
-    return Blade().renderString(source, data)
+    return Fang().renderString(source, data)
 
 
 def test_echo_escapes_and_raw_does_not():
@@ -56,23 +56,23 @@ def test_attribute_helpers():
 
 
 def test_csrf_auth_env_and_error_hooks():
-    blade = Blade()
-    blade.csrfToken = lambda: "tok<en"
-    blade.authCheck = lambda *guard: True
-    blade.environment = lambda: "local"
-    blade.errors = lambda: {"email": ["Email is required."]}
-    assert blade.renderString("@csrf") == '<input type="hidden" name="_token" value="tok&lt;en">'
-    assert blade.renderString("@auth in @endauth@guest out @endguest@env('local', 'testing')dev@endenv@production prod@endproduction") == " in dev"
-    assert blade.renderString("@error('email'){{ $message }}@enderror@error('name')never@enderror") == "Email is required."
+    fang = Fang()
+    fang.csrfToken = lambda: "tok<en"
+    fang.authCheck = lambda *guard: True
+    fang.environment = lambda: "local"
+    fang.errors = lambda: {"email": ["Email is required."]}
+    assert fang.renderString("@csrf") == '<input type="hidden" name="_token" value="tok&lt;en">'
+    assert fang.renderString("@auth in @endauth@guest out @endguest@env('local', 'testing')dev@endenv@production prod@endproduction") == " in dev"
+    assert fang.renderString("@error('email'){{ $message }}@enderror@error('name')never@enderror") == "Email is required."
 
 
 def test_custom_directives_and_custom_conditionals():
-    blade = Blade()
-    blade.directive("datetime", lambda expression: f"__e({expression}.strftime('%Y'))")
-    blade.if_("admin", lambda role=None: role == "admin")
-    assert blade.renderString("@datetime($d)", {"d": datetime.datetime(2026, 1, 1)}) == "2026"
-    assert blade.renderString("@admin('admin')yes@elseadmin no@endadmin") == "yes"
-    assert blade.renderString("@admin('user')yes@elseadmin no@endadmin") == " no"
+    fang = Fang()
+    fang.directive("datetime", lambda expression: f"__e({expression}.strftime('%Y'))")
+    fang.if_("admin", lambda role=None: role == "admin")
+    assert fang.renderString("@datetime($d)", {"d": datetime.datetime(2026, 1, 1)}) == "2026"
+    assert fang.renderString("@admin('admin')yes@elseadmin no@endadmin") == "yes"
+    assert fang.renderString("@admin('user')yes@elseadmin no@endadmin") == " no"
 
 
 def test_unknown_at_words_are_plain_text():
@@ -80,10 +80,10 @@ def test_unknown_at_words_are_plain_text():
 
 
 def test_errors_point_at_the_template_line():
-    with pytest.raises(BladeError) as caught:
+    with pytest.raises(FangError) as caught:
         render("line one\n{{ $user.name }}\n{{ $nobody }}", user={"name": "x"})
     assert caught.value.line == 3 and "Undefined variable $nobody" in str(caught.value)
-    with pytest.raises(BladeError) as caught:
+    with pytest.raises(FangError) as caught:
         render("{{ $user.nope }}", user={"name": "x"})
     assert "nope" in str(caught.value) and caught.value.line == 1
     with pytest.raises(SyntaxError) as unclosed:

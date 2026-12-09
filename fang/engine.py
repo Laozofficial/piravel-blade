@@ -1,10 +1,10 @@
-"""The Blade factory and the renderer that runs compiled templates.
+"""The Fang factory and the renderer that runs compiled templates.
 
-    blade = Blade(['resources/views'])
-    html = blade.render('posts.index', {'posts': posts})
+    fang = Fang(['resources/views'])
+    html = fang.render('posts.index', {'posts': posts})
 
-    blade.share('appName', 'My App')
-    blade.directive('datetime', lambda expression: f"__e({expression}.strftime('%d %b %Y'))")
+    fang.share('appName', 'My App')
+    fang.directive('datetime', lambda expression: f"__e({expression}.strftime('%d %b %Y'))")
 """
 
 from __future__ import annotations
@@ -17,11 +17,11 @@ import traceback
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from piravel_blade.compiler import PARENT_PLACEHOLDER, Compiled, Compiler
-from piravel_blade.expressions import translate, variableName
-from piravel_blade.runtime import (
+from fang.compiler import PARENT_PLACEHOLDER, Compiled, Compiler
+from fang.expressions import translate, variableName
+from fang.runtime import (
     AttributeBag,
-    BladeError,
+    FangError,
     HtmlString,
     Loop,
     classList,
@@ -35,12 +35,12 @@ from piravel_blade.runtime import (
     toJson,
 )
 
-EXTENSIONS = (".blade.html", ".blade.php", ".html")
+EXTENSIONS = (".fang.html", ".fang.php", ".html")
 
 
 class View:
-    def __init__(this, blade: "Blade", name: str, data: dict[str, Any]) -> None:
-        this.blade = blade
+    def __init__(this, fang: "Fang", name: str, data: dict[str, Any]) -> None:
+        this.fang = fang
         this.name = name
         this.data = data
 
@@ -52,7 +52,7 @@ class View:
         return this
 
     def render(this) -> str:
-        return this.blade.render(this.name, this.data)
+        return this.fang.render(this.name, this.data)
 
     def __str__(this) -> str:
         return this.render()
@@ -61,7 +61,7 @@ class View:
         return this.render()
 
 
-class Blade:
+class Fang:
     def __init__(this, paths: Iterable[str | os.PathLike] = (), cachePath: str | os.PathLike | None = None) -> None:
         this.paths: list[Path] = [Path(path) for path in paths]
         this.cachePath: Path | None = Path(cachePath) if cachePath else None
@@ -78,21 +78,21 @@ class Blade:
 
     # Configuration -------------------------------------------------------------------------
 
-    def addPath(this, path: str | os.PathLike, prepend: bool = False) -> "Blade":
+    def addPath(this, path: str | os.PathLike, prepend: bool = False) -> "Fang":
         if prepend:
             this.paths.insert(0, Path(path))
         else:
             this.paths.append(Path(path))
         return this
 
-    def share(this, key: str | dict[str, Any], value: Any = None) -> "Blade":
+    def share(this, key: str | dict[str, Any], value: Any = None) -> "Fang":
         if isinstance(key, dict):
             this.shared.update(key)
         else:
             this.shared[key] = value
         return this
 
-    def directive(this, name: str, handler: Callable[[str], str]) -> "Blade":
+    def directive(this, name: str, handler: Callable[[str], str]) -> "Fang":
         """handler(expression) returns the Python statement(s) the directive compiles to.
         The expression arrives already translated (`$x.y` is valid Python by then)."""
         this.customDirectives[name] = lambda raw: handler(translate(raw) if raw else "")
@@ -100,8 +100,8 @@ class Blade:
         this._strings.clear()
         return this
 
-    def if_(this, name: str, condition: Callable[..., bool]) -> "Blade":
-        """Blade::if('admin', lambda: ...) gives @admin ... @elseadmin ... @endadmin."""
+    def if_(this, name: str, condition: Callable[..., bool]) -> "Fang":
+        """Fang.if_('admin', lambda: ...) gives @admin ... @elseadmin ... @endadmin."""
         this.shared[f"__if_{name}"] = condition
         this.customDirectives[name] = lambda raw: f"if __if_{name}({translate(raw) if raw else ''}):"
         this.customDirectives[f"else{name}"] = lambda raw: "else:"
@@ -110,7 +110,7 @@ class Blade:
         this._strings.clear()
         return this
 
-    def composer(this, pattern: str, callback: Callable[[View], Any]) -> "Blade":
+    def composer(this, pattern: str, callback: Callable[[View], Any]) -> "Fang":
         this.composers.append((pattern, callback))
         return this
 
@@ -132,8 +132,8 @@ class Blade:
                     return candidate
         searched = ", ".join(str(path) for path in this.paths) or "(no view paths registered)"
         raise FileNotFoundError(
-            f"View [{name}] not found. Looked for {relative}.blade.html in: {searched}.\n"
-            f"Create resources/views/{relative}.blade.html or check the name passed to view().")
+            f"View [{name}] not found. Looked for {relative}.fang.html in: {searched}.\n"
+            f"Create resources/views/{relative}.fang.html or check the name passed to view().")
 
     # Rendering --------------------------------------------------------------------------------
 
@@ -169,7 +169,7 @@ class Blade:
             return cached[1], cached[2], path
         source = path.read_text(encoding="utf-8")
         compiledTemplate = Compiler(this.customDirectives).compile(source, name)
-        code = compile(compiledTemplate.python, f"blade:{name}", "exec")
+        code = compile(compiledTemplate.python, f"fang:{name}", "exec")
         this._compiled[key] = (modified, code, compiledTemplate)
         if this.cachePath:
             this.cachePath.mkdir(parents=True, exist_ok=True)
@@ -184,7 +184,7 @@ class Blade:
         if cached:
             return cached
         compiledTemplate = Compiler(this.customDirectives).compile(source, name)
-        code = compile(compiledTemplate.python, f"blade:{name}", "exec")
+        code = compile(compiledTemplate.python, f"fang:{name}", "exec")
         this._strings[digest] = (code, compiledTemplate)
         return code, compiledTemplate
 
@@ -192,8 +192,8 @@ class Blade:
 class Renderer:
     """One render call: owns the output buffers, sections, stacks, loops and components."""
 
-    def __init__(this, blade: Blade) -> None:
-        this.blade = blade
+    def __init__(this, fang: Fang) -> None:
+        this.fang = fang
         this.buffers: list[list[str]] = [[]]
         this.sections: dict[str, str] = {}
         this.sectionStack: list[str] = []
@@ -228,11 +228,11 @@ class Renderer:
     # Views ------------------------------------------------------------------------------------------
 
     def renderView(this, name: str, data: dict[str, Any]) -> str:
-        code, compiledTemplate, _path = this.blade.compiled(name)
+        code, compiledTemplate, _path = this.fang.compiled(name)
         return this._run(code, compiledTemplate, name, data)
 
     def renderSource(this, source: str, data: dict[str, Any], name: str) -> str:
-        code, compiledTemplate = this.blade.compiledString(source, name)
+        code, compiledTemplate = this.fang.compiledString(source, name)
         return this._run(code, compiledTemplate, name, data)
 
     def _run(this, code: Any, compiledTemplate: Compiled, name: str, data: dict[str, Any]) -> str:
@@ -244,7 +244,7 @@ class Renderer:
             exec(code, namespace)
         except FileNotFoundError:
             raise  # a missing view or component already says what to create
-        except BladeError as error:
+        except FangError as error:
             if error.view is not None:
                 raise
             raise this._describe(error, compiledTemplate, name) from error
@@ -279,15 +279,15 @@ class Renderer:
             "_tuple": lambda *values: values[0] if len(values) == 1 and isinstance(values[0], (list, tuple)) else values,
             "loop": this.loops[-1] if this.loops else None,
         }
-        for key, value in {**this.blade.shared, **data}.items():
+        for key, value in {**this.fang.shared, **data}.items():
             namespace[variableName(key)] = value
         namespace["__ns"] = namespace
         return namespace
 
-    def _describe(this, error: Exception, compiledTemplate: Compiled, name: str) -> BladeError:
+    def _describe(this, error: Exception, compiledTemplate: Compiled, name: str) -> FangError:
         line = None
         for frame in reversed(traceback.extract_tb(error.__traceback__)):
-            if frame.filename == f"blade:{name}":
+            if frame.filename == f"fang:{name}":
                 index = frame.lineno - 1
                 line = compiledTemplate.lineMap[index] if 0 <= index < len(compiledTemplate.lineMap) else None
                 break
@@ -298,7 +298,7 @@ class Renderer:
                 variable = missing.group(1)
                 message = (f"Undefined variable ${variable}. Pass it from the controller: "
                            f"view('{name}', {{'{variable}': ...}}), or guard it with @isset or ??.")
-        return BladeError(message, name, line)
+        return FangError(message, name, line)
 
     # Layouts -----------------------------------------------------------------------------------------
 
@@ -314,7 +314,7 @@ class Renderer:
 
     def stopSection(this, overwrite: bool = False) -> str:
         if not this.sectionStack:
-            raise BladeError("@endsection without a matching @section.", this.renderStack[-1] if this.renderStack else None)
+            raise FangError("@endsection without a matching @section.", this.renderStack[-1] if this.renderStack else None)
         name = this.sectionStack.pop()
         content = this._popBuffer()
         if overwrite:
@@ -357,7 +357,7 @@ class Renderer:
         return HtmlString(this.renderView(name, {**this._currentData(namespace), **(data or {})}))
 
     def includeIf(this, namespace: dict[str, Any], name: str, data: dict[str, Any] | None = None) -> HtmlString:
-        if not this.blade.exists(name):
+        if not this.fang.exists(name):
             return HtmlString("")
         return this.include(namespace, name, data)
 
@@ -369,7 +369,7 @@ class Renderer:
 
     def includeFirst(this, namespace, names: list[str], data: dict | None = None) -> HtmlString:
         for name in names:
-            if this.blade.exists(name):
+            if this.fang.exists(name):
                 return this.include(namespace, name, data)
         raise FileNotFoundError(f"None of the views exist: {', '.join(names)}")
 
@@ -461,11 +461,11 @@ class Renderer:
 
     def _resolveComponentView(this, view: str) -> str:
         for candidate in (view, f"{view}.index"):
-            if this.blade.exists(candidate):
+            if this.fang.exists(candidate):
                 return candidate
         raise FileNotFoundError(
             f"Component [{view.removeprefix('components.')}] not found. Create "
-            f"resources/views/{view.replace('.', '/')}.blade.html, or run: piravel make:component "
+            f"resources/views/{view.replace('.', '/')}.fang.html, or run: venom make:component "
             f"{view.removeprefix('components.')}")
 
     def props(this, declared: Any) -> dict[str, Any]:
@@ -510,23 +510,23 @@ class Renderer:
     # Framework hooks ---------------------------------------------------------------------------------------------
 
     def csrfField(this) -> str:
-        return f'<input type="hidden" name="_token" value="{html.escape(this.blade.csrfToken(), quote=True)}">'
+        return f'<input type="hidden" name="_token" value="{html.escape(this.fang.csrfToken(), quote=True)}">'
 
     def authCheck(this, *guard: Any) -> bool:
-        return bool(this.blade.authCheck(*guard))
+        return bool(this.fang.authCheck(*guard))
 
     def environment(this) -> str:
-        return this.blade.environment()
+        return this.fang.environment()
 
     def hasError(this, field: str) -> bool:
-        return bool(this.blade.errors().get(field))
+        return bool(this.fang.errors().get(field))
 
     def firstError(this, field: str) -> str:
-        messages = this.blade.errors().get(field) or []
+        messages = this.fang.errors().get(field) or []
         return messages[0] if messages else ""
 
     def dd(this, *values: Any) -> None:
-        raise BladeError("@dd: " + ", ".join(repr(value) for value in values))
+        raise FangError("@dd: " + ", ".join(repr(value) for value in values))
 
     def dump(this, *values: Any) -> str:
         return "".join(f"<pre>{html.escape(repr(value))}</pre>" for value in values)
@@ -550,7 +550,7 @@ class Slot(HtmlString):
 def _try(attempt: Callable[[], Any]) -> Any:
     try:
         return attempt()
-    except (NameError, BladeError, KeyError, AttributeError, IndexError):
+    except (NameError, FangError, KeyError, AttributeError, IndexError):
         return None
 
 

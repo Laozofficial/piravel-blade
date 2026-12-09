@@ -1,11 +1,11 @@
-# Contributing to piravel-blade
+# Contributing to venom-fang
 
-Read the Piravel constitution first:
-https://github.com/Laozofficial/piravel/blob/main/docs/design.md
+Read the Venom constitution first:
+https://github.com/Laozofficial/venom/blob/main/docs/design.md
 
 Rules that matter most here:
 
-- Directive names are Blade's. If Blade has it, spell it the same way; `@python` is the one
+- Directive names are Fang's. If Fang has it, spell it the same way; `@python` is the one
   addition, with `@php` kept as an alias so pasted templates work.
 - Templates keep the `$`. `$post.author.name` is preferred; `->` must keep working.
 - The compiler emits plain Python a person can read in `storage/framework/views`. If the

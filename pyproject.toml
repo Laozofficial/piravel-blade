@@ -3,14 +3,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "piravel-blade"
-version = "0.0.1"
+name = "venom-fang"
+version = "0.0.2"
 description = "Laravel's Blade template engine, compiled to Python: layouts, components with slots, directives."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
-authors = [{ name = "Piravel Contributors" }]
-keywords = ["blade", "templates", "laravel", "piravel", "template engine", "components"]
+authors = [{ name = "Venom Contributors" }]
+keywords = ["fang", "templates", "laravel", "venom", "template engine", "components"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
   "Intended Audience :: Developers",
@@ -28,11 +28,11 @@ dependencies = []
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.urls]
-Homepage = "https://github.com/Laozofficial/piravel-blade"
-Framework = "https://github.com/Laozofficial/piravel"
+Homepage = "https://github.com/Laozofficial/venom-fang"
+Framework = "https://github.com/Laozofficial/venom"
 
 [tool.hatch.build.targets.wheel]
-packages = ["piravel_blade"]
+packages = ["fang"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
