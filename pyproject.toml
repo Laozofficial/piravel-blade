@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "venom-fang"
-version = "0.0.3"
+version = "0.0.4"
 description = "Laravel's Blade template engine, compiled to Python: layouts, components with slots, directives."
 readme = "README.md"
 license = { file = "LICENSE" }

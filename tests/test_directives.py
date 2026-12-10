@@ -66,6 +66,39 @@ def test_csrf_auth_env_and_error_hooks():
     assert fang.renderString("@error('email'){{ $message }}@enderror@error('name')never@enderror") == "Email is required."
 
 
+def test_can_cannot_and_canany_ask_the_gate():
+    asked = []
+
+    def gateCheck(method, abilities, arguments):
+        asked.append((method, abilities, arguments))
+        allowed = {"update", "view"}
+        names = abilities if isinstance(abilities, list) else [abilities]
+        if method == "check":
+            return all(name in allowed for name in names)
+        if method == "any":
+            return any(name in allowed for name in names)
+        return not all(name in allowed for name in names)
+
+    fang = Fang()
+    fang.gateCheck = gateCheck
+    post = {"id": 7}
+    assert fang.renderString("@can('update', $post)edit@endcan", {"post": post}) == "edit"
+    assert asked[-1] == ("check", "update", [post])
+    assert fang.renderString("@can('delete', $post)delete@elsecan('view', $post)view@else none@endcan", {"post": post}) == "view"
+    assert fang.renderString("@can('delete')yes@else no@endcan") == " no"
+    assert fang.renderString("@cannot('delete', $post)read only@endcannot", {"post": post}) == "read only"
+    assert fang.renderString("@cannot('update')x@elsecannot('delete')y@endcannot") == "y"
+    assert fang.renderString("@canany(['delete', 'update'], $post)some@endcanany", {"post": post}) == "some"
+    assert fang.renderString("@canany(['delete', 'publish'])some@elsecanany(['view'])view@endcanany") == "view"
+    assert fang.renderString("@can('update')ok@endif") == "ok"
+
+
+def test_without_a_framework_can_allows_nothing():
+    fang = Fang()
+    assert fang.renderString("@can('update')yes@else no@endcan") == " no"
+    assert fang.renderString("@cannot('update')denied@endcannot") == "denied"
+
+
 def test_custom_directives_and_custom_conditionals():
     fang = Fang()
     fang.directive("datetime", lambda expression: f"__e({expression}.strftime('%Y'))")

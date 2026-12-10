@@ -11,6 +11,12 @@ read and patched:
 
 ## [Unreleased]
 
+## [0.0.4] - 2026-12-10
+
+### Added
+
+- `@can`, `@cannot` and `@canany`, with `@elsecan`, `@elsecannot`, `@elsecanany`, `@else` and their `@end...` (or `@endif`), as in Blade. They ask the `gateCheck(method, abilities, arguments)` hook, which the framework connects to its Gate. Without one, nothing is allowed.
+
 ## [0.0.3] - 2026-12-09
 
 ### Removed
