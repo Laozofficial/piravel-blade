@@ -227,7 +227,7 @@ class Compiler:
 
     def _directive_endif(this, arguments):
         this._close("if", "unless", "isset", "empty", "auth", "guest", "env", "production", "error",
-                    "hasSection", "sectionMissing")
+                    "hasSection", "sectionMissing", "can", "cannot", "canany")
 
     def _directive_unless(this, arguments):
         this._emit(f"if not ({translate(arguments)}):")
@@ -271,6 +271,47 @@ class Compiler:
 
     def _directive_endguest(this, arguments):
         this._close("guest")
+
+    # Authorization: @can('update', $post), @cannot(...), @canany(['update', 'delete'], $post).
+    # Each has its own else-if (@elsecan, @elsecannot, @elsecanany) and end; @else works in all three.
+    def _gateCondition(this, method, arguments):
+        return f"__env.gate('{method}', {translate(arguments)})"
+
+    def _directive_can(this, arguments):
+        this._emit(f"if {this._gateCondition('check', arguments)}:")
+        this._open("can")
+
+    def _directive_elsecan(this, arguments):
+        this._dedent()
+        this._emit(f"elif {this._gateCondition('check', arguments)}:")
+        this._indent()
+
+    def _directive_endcan(this, arguments):
+        this._close("can")
+
+    def _directive_cannot(this, arguments):
+        this._emit(f"if {this._gateCondition('denies', arguments)}:")
+        this._open("cannot")
+
+    def _directive_elsecannot(this, arguments):
+        this._dedent()
+        this._emit(f"elif {this._gateCondition('denies', arguments)}:")
+        this._indent()
+
+    def _directive_endcannot(this, arguments):
+        this._close("cannot")
+
+    def _directive_canany(this, arguments):
+        this._emit(f"if {this._gateCondition('any', arguments)}:")
+        this._open("canany")
+
+    def _directive_elsecanany(this, arguments):
+        this._dedent()
+        this._emit(f"elif {this._gateCondition('any', arguments)}:")
+        this._indent()
+
+    def _directive_endcanany(this, arguments):
+        this._close("canany")
 
     def _directive_env(this, arguments):
         this._emit(f"if __env.environment() in _tuple({translate(arguments)}):")

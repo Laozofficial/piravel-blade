@@ -74,6 +74,9 @@ class Fang:
         # Hooks the framework fills in; sensible defaults so templates render anywhere
         this.csrfToken: Callable[[], str] = lambda: ""
         this.authCheck: Callable[..., bool] = lambda *guard: False
+        # gateCheck(method, abilities, arguments) answers @can, @cannot and @canany; method is
+        # 'check', 'denies' or 'any', as on Laravel's Gate. Without a framework, nothing is allowed.
+        this.gateCheck: Callable[[str, Any, list], bool] = lambda method, abilities, arguments: method == "denies"
         this.environment: Callable[[], str] = lambda: "production"
         this.errors: Callable[[], dict[str, list[str]]] = lambda: {}
 
@@ -515,6 +518,10 @@ class Renderer:
 
     def authCheck(this, *guard: Any) -> bool:
         return bool(this.fang.authCheck(*guard))
+
+    def gate(this, method: str, abilities: Any, *arguments: Any) -> bool:
+        """@can('update', $post) asks gateCheck('check', 'update', [post])."""
+        return bool(this.fang.gateCheck(method, abilities, list(arguments)))
 
     def environment(this) -> str:
         return this.fang.environment()
