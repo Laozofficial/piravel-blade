@@ -11,6 +11,20 @@ read and patched:
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-11
+
+### Added
+
+- `@session('status') ... @endsession`: the block shows when the session holds the key, with the value as `$value`. It asks the `sessionValue(key)` hook.
+- `@lang('messages.welcome', ['name' => $name])` and `@choice('messages.apples', 3)`, answered by the `translate` and `translateChoice` hooks. Without a framework the key itself is shown.
+- `@js($value)` writes a value as a JavaScript expression that is safe inside a `<script>` tag or an HTML attribute, as Laravel's `Js::from()` does.
+- `@vite([...])` and `@viteReactRefresh`, answered by the `vite` and `viteReactRefresh` hooks. The framework connects them to its Vite helper.
+- `<x-dynamic-component :component="$name" />` picks its component while the page renders.
+
+### Changed
+
+- `@session`, `@lang`, `@choice`, `@js` and `@vite` are directives only when followed by parentheses, so an address such as `hello@js.org` stays text.
+
 ## [0.0.4] - 2026-12-10
 
 ### Added
@@ -37,7 +51,8 @@ read and patched:
 
 The first release. The Fang template engine.
 
-[Unreleased]: https://github.com/Laozofficial/venom-fang/compare/v0.0.4...0.x
+[Unreleased]: https://github.com/Laozofficial/venom-fang/compare/v0.0.5...0.x
+[0.0.5]: https://github.com/Laozofficial/venom-fang/compare/v0.0.4...v0.0.5
 [0.0.4]: https://github.com/Laozofficial/venom-fang/compare/v0.0.3...v0.0.4
 [0.0.3]: https://github.com/Laozofficial/venom-fang/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/Laozofficial/venom-fang/compare/v0.0.1...v0.0.2

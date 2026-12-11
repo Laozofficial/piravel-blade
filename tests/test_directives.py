@@ -125,3 +125,46 @@ def test_errors_point_at_the_template_line():
     with pytest.raises(SyntaxError) as mismatched:
         render("@foreach($x as $y)@endif")
     assert "@endforeach" in str(mismatched.value)
+
+
+def test_session_shows_the_block_only_when_the_session_holds_the_key():
+    fang = Fang()
+    fang.sessionValue = {"status": "Saved <b>"}.get
+    source = "@session('status')<p>{{ $value }}</p>@endsession@session('missing')never@endsession"
+    assert fang.renderString(source) == "<p>Saved &lt;b&gt;</p>"
+    assert Fang().renderString(source) == ""
+
+
+def test_lang_and_choice_ask_the_translator():
+    fang = Fang()
+    fang.translate = lambda key, replace, locale: f"{key}|{replace}|{locale}"
+    fang.translateChoice = lambda key, number, replace, locale: f"{key}|{number}|{replace}"
+    assert fang.renderString("@lang('messages.welcome', ['name' => $name], 'fr')", {"name": "Ada"}) == \
+        "messages.welcome|{'name': 'Ada'}|fr"
+    assert fang.renderString("@choice('messages.apples', $count)", {"count": 3}) == "messages.apples|3|{}"
+    assert render("@lang('messages.welcome')") == "messages.welcome"
+
+
+def test_js_writes_a_safe_javascript_expression():
+    assert render("@js($n)|@js($flag)|@js($nothing)", n=3, flag=True, nothing=None) == "3|true|null"
+    assert render("@js($text)", text="it's </script> \"here\"") == \
+        r"'it\u0027s \u003C/script\u003E \u0022here\u0022'"
+    written = render("@js($user)", user={"name": "Ada's <b>", "tags": [1, 2]})
+    assert written == r"""JSON.parse('{"name": "Ada\\u0027s \\u003Cb\\u003E", "tags": [1, 2]}')"""
+    assert "<" not in written and "'" not in written[len("JSON.parse('"):-2]
+
+
+def test_vite_asks_the_hook_and_explains_itself_without_one():
+    fang = Fang()
+    fang.vite = lambda entrypoints, buildDirectory: f"<script src=\"{entrypoints}\" data-build=\"{buildDirectory}\"></script>"
+    fang.viteReactRefresh = lambda: "<script>refresh</script>"
+    assert fang.renderString("@vite('resources/js/app.js')") == \
+        '<script src="resources/js/app.js" data-build="None"></script>'
+    assert fang.renderString("@vite(['a.css', 'b.js'], 'bundle')@viteReactRefresh") == \
+        '<script src="[\'a.css\', \'b.js\']" data-build="bundle"></script><script>refresh</script>'
+    with pytest.raises(FangError, match="@vite needs something to answer it"):
+        render("@vite('resources/js/app.js')")
+
+
+def test_an_address_is_not_mistaken_for_a_directive():
+    assert render("Write to hello@js.org or team@session.dev, @if(true)yes@endif") ==         "Write to hello@js.org or team@session.dev, yes"

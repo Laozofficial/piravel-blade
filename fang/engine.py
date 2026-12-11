@@ -32,6 +32,7 @@ from fang.runtime import (
     escape,
     isset,
     styleList,
+    toJavaScript,
     toJson,
 )
 
@@ -78,6 +79,15 @@ class Fang:
         # 'check', 'denies' or 'any', as on Laravel's Gate. Without a framework, nothing is allowed.
         this.gateCheck: Callable[[str, Any, list], bool] = lambda method, abilities, arguments: method == "denies"
         this.environment: Callable[[], str] = lambda: "production"
+        # sessionValue(key) answers @session; None means the session does not hold the key
+        this.sessionValue: Callable[[str], Any] = lambda key: None
+        # translate(key, replace, locale) answers @lang, translateChoice(key, number, replace, locale)
+        # answers @choice. Without a framework the key itself is shown.
+        this.translate: Callable[..., Any] = lambda key, replace=None, locale=None: key
+        this.translateChoice: Callable[..., Any] = lambda key, number, replace=None, locale=None: key
+        # vite(entrypoints, buildDirectory) answers @vite with the page's <script> and <link> tags
+        this.vite: Callable[..., str] = _noVite
+        this.viteReactRefresh: Callable[[], str] = _noVite
         this.errors: Callable[[], dict[str, list[str]]] = lambda: {}
 
     # Configuration -------------------------------------------------------------------------
@@ -279,6 +289,8 @@ class Renderer:
             "_classList": classList,
             "_styleList": styleList,
             "_json": toJson,
+            "_js": toJavaScript,
+            "_componentView": lambda name: "components." + str(name).replace("::", "."),
             "_str": lambda value: "" if value is None else str(value),
             "_tuple": lambda *values: values[0] if len(values) == 1 and isinstance(values[0], (list, tuple)) else values,
             "loop": this.loops[-1] if this.loops else None,
@@ -526,6 +538,22 @@ class Renderer:
     def environment(this) -> str:
         return this.fang.environment()
 
+    def sessionValue(this, key: str) -> Any:
+        return this.fang.sessionValue(key)
+
+    def translate(this, key: str, replace: dict[str, Any] | None = None, locale: str | None = None) -> str:
+        return str(this.fang.translate(key, replace or {}, locale))
+
+    def translateChoice(this, key: str, number: Any, replace: dict[str, Any] | None = None,
+                        locale: str | None = None) -> str:
+        return str(this.fang.translateChoice(key, number, replace or {}, locale))
+
+    def vite(this, entrypoints: Any = None, buildDirectory: str | None = None) -> str:
+        return str(this.fang.vite(entrypoints, buildDirectory))
+
+    def viteReactRefresh(this) -> str:
+        return str(this.fang.viteReactRefresh())
+
     def hasError(this, field: str) -> bool:
         return bool(this.fang.errors().get(field))
 
@@ -553,6 +581,12 @@ class Slot(HtmlString):
 
     def isNotEmpty(this) -> bool:
         return bool(this.strip())
+
+
+def _noVite(*arguments: Any) -> str:
+    raise FangError(
+        "@vite needs something to answer it. Inside a Venom app it works out of the box; on its own, "
+        "set fang.vite to a function that returns the tags: fang.vite = lambda entrypoints, buildDirectory: '...'")
 
 
 def _try(attempt: Callable[[], Any]) -> Any:
