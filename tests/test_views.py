@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from fang import FangError
+from fang import Fang, FangError
 
 
 def squeeze(html):
@@ -67,3 +67,20 @@ def test_shared_data_views_and_cache(fang, tmp_path):
     assert list(tmp_path.glob("*.py")), "compiled Python is written to the cache folder"
     caching.flushCache()
     assert not list(tmp_path.glob("*.py"))
+
+
+def test_dynamic_component_picks_its_component_while_rendering(tmp_path):
+    components = tmp_path / "components"
+    (components / "forms").mkdir(parents=True)
+    (components / "alert.fang.html").write_text("<div class=\"{{ $type }}\">{{ $slot }}</div>", encoding="utf-8")
+    (components / "forms" / "input.fang.html").write_text("<input name=\"{{ $name }}\">", encoding="utf-8")
+    fang = Fang([tmp_path])
+    assert fang.renderString(
+        '<x-dynamic-component :component="$which" type="error">Oops</x-dynamic-component>', {"which": "alert"}
+    ) == '<div class="error">Oops</div>'
+    assert fang.renderString('<x-dynamic-component :component="$which" name="email" />', {"which": "forms.input"}) == \
+        '<input name="email">'
+    assert fang.renderString('<x-dynamic-component component="alert" type="info">Hi</x-dynamic-component>') == \
+        '<div class="info">Hi</div>'
+    with pytest.raises(SyntaxError, match="needs the component to render"):
+        fang.renderString('<x-dynamic-component type="info" />')

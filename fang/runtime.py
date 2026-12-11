@@ -249,6 +249,30 @@ def toJson(value: Any, **options: Any) -> HtmlString:
     return HtmlString(json.dumps(value, default=_jsonDefault, **options))
 
 
+def toJavaScript(value: Any) -> HtmlString:
+    """@js($value): the value as a JavaScript expression, as Laravel's Js::from() writes it.
+
+    Text becomes a quoted string, numbers, booleans and None their literals, and anything else
+    JSON.parse('...'). The characters that could end a <script> tag or an HTML attribute are
+    written as unicode escapes, so the result is safe in both places.
+    """
+    if hasattr(value, "toDict"):
+        value = value.toDict()
+    if value is None or isinstance(value, (bool, int, float)):
+        return HtmlString(json.dumps(value))
+    if isinstance(value, str):
+        insideQuotes = _escapeForMarkup(json.dumps(value)[1:-1]).replace('\\"', "\\u0022")
+        return HtmlString("'" + insideQuotes + "'")
+    encoded = _escapeForMarkup(json.dumps(value, default=_jsonDefault))
+    return HtmlString("JSON.parse('" + encoded.replace("\\", "\\\\") + "')")
+
+
+def _escapeForMarkup(encoded: str) -> str:
+    for character, escaped in (("<", "\\u003C"), (">", "\\u003E"), ("&", "\\u0026"), ("'", "\\u0027")):
+        encoded = encoded.replace(character, escaped)
+    return encoded
+
+
 def _jsonDefault(value: Any) -> Any:
     if hasattr(value, "toDict"):
         return value.toDict()

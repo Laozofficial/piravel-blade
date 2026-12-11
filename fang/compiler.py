@@ -174,6 +174,11 @@ class Compiler:
                     closing = _balancedEnd(source, end + argumentMatch.end() - 1)
                     arguments = source[end + argumentMatch.end():closing - 1]
                     end = closing
+                elif name in _NEEDS_ARGUMENTS:
+                    # hello@js.org is an address, not the @js directive
+                    yield "text", match.group(0), tokenLine
+                    position = end
+                    continue
                 yield "directive", (name, arguments), tokenLine
                 position = end
             line += source[match.start():position].count("\n")
@@ -326,6 +331,34 @@ class Compiler:
 
     def _directive_endproduction(this, arguments):
         this._close("production")
+
+    # @session('status') ... @endsession: the block shows when the session holds the key, and the
+    # value is there as $value.
+    def _directive_session(this, arguments):
+        this._emit(f"if __env.sessionValue({translate(arguments)}) is not None:")
+        this._open("session")
+        this._emit(f"value = __env.sessionValue({translate(arguments)})")
+
+    def _directive_endsession(this, arguments):
+        this._close("session")
+
+    # Translations: @lang('messages.welcome', ['name' => $name]) and @choice('messages.apples', 3)
+    def _directive_lang(this, arguments):
+        this._emit(f"__r(__env.translate({_translateArguments(arguments)}))")
+
+    def _directive_choice(this, arguments):
+        this._emit(f"__r(__env.translateChoice({_translateArguments(arguments)}))")
+
+    # @js($user) writes a value as a JavaScript expression, safe inside a <script> tag or an attribute
+    def _directive_js(this, arguments):
+        this._emit(f"__r(_js({translate(arguments)}))")
+
+    # Assets built by Vite: @vite(['resources/css/app.css', 'resources/js/app.js'])
+    def _directive_vite(this, arguments):
+        this._emit(f"__r(__env.vite({_translateArguments(arguments)}))")
+
+    def _directive_viteReactRefresh(this, arguments):
+        this._emit("__r(__env.viteReactRefresh())")
 
     def _directive_error(this, arguments):
         this._emit(f"if __env.hasError({translate(arguments)}):")
@@ -596,12 +629,15 @@ class Compiler:
         this._emit(f"__ns.update(__env.aware({translate(arguments)}))")
 
 
+# Directives that mean nothing without their parentheses, so the bare word is left as text
+_NEEDS_ARGUMENTS = {"session", "lang", "choice", "js", "vite"}
+
 _ALIASES = {
     "php": "python", "endphp": "endpython",
     "endPushOnce": "endPushOnce", "endpushonce": "endPushOnce", "pushonce": "pushOnce",
     "endComponent": "endcomponent", "endSlot": "endslot", "endIsset": "endisset", "endEmpty": "endempty",
     "endforeach": "endforeach", "endSection": "endsection", "stop": "endsection", "endError": "enderror",
-    "elif": "elseif",
+    "elif": "elseif", "endSession": "endsession", "vitereactrefresh": "viteReactRefresh",
 }
 
 
@@ -681,11 +717,11 @@ def compileComponentTags(source: str) -> str:
         name, attributes = match.group("name"), match.group("attributes") or ""
         if name.startswith("slot"):
             return _slotOpening(name, attributes)
-        return f"@component({_componentView(name)!r}, {_attributesToPython(attributes)})"
+        return _componentOpening(name, attributes)
 
     def selfClosing(match: re.Match) -> str:
         name, attributes = match.group("name"), match.group("attributes") or ""
-        return f"@component({_componentView(name)!r}, {_attributesToPython(attributes)})@endcomponent()"
+        return _componentOpening(name, attributes) + "@endcomponent()"
 
     def closeTag(match: re.Match) -> str:
         return "@endslot()" if match.group("name").startswith("slot") else "@endcomponent()"
@@ -702,6 +738,21 @@ def _slotOpening(name: str, attributes: str) -> str:
         slotName = str(parsed.pop("name", "default")).strip("'\"")
     pythonAttributes = "{" + ", ".join(f"{key!r}: {value}" for key, value in parsed.items()) + "}"
     return f"@slot({slotName!r}, {pythonAttributes})"
+
+
+def _componentOpening(name: str, attributes: str) -> str:
+    """The @component directive a tag stands for. `<x-dynamic-component :component="$name">`
+    picks its component while the page renders; every other tag names it in the template."""
+    if name != "dynamic-component":
+        return f"@component({_componentView(name)!r}, {_attributesToPython(attributes)})"
+    parsed = _parseAttributes(attributes)
+    if "component" not in parsed:
+        raise SyntaxError(
+            "<x-dynamic-component> needs the component to render: "
+            "<x-dynamic-component :component=\"$name\" /> or component=\"alert\".")
+    chosen = parsed.pop("component")
+    pythonAttributes = "{" + ", ".join(f"{key!r}: {value}" for key, value in parsed.items()) + "}"
+    return f"@component(_componentView({chosen}), {pythonAttributes})"
 
 
 def _componentView(name: str) -> str:

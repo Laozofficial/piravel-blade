@@ -5,7 +5,7 @@ from fang.engine import Fang, Renderer, Slot, View
 from fang.expressions import translate
 from fang.runtime import AttributeBag, FangError, HtmlString, Loop
 
-__version__ = "0.0.4"
+__version__ = "0.0.5"
 
 __all__ = [
     "AttributeBag", "Fang", "FangError", "Compiler", "HtmlString", "Loop", "Renderer", "Slot", "View",
