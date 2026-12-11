@@ -21,6 +21,10 @@ read and patched:
 - `@vite([...])` and `@viteReactRefresh`, answered by the `vite` and `viteReactRefresh` hooks. The framework connects them to its Vite helper.
 - `<x-dynamic-component :component="$name" />` picks its component while the page renders.
 
+### Fixed
+
+- A component tag's attribute may hold `<` and `>` inside its quotes, so `:value="old('name', $user->name)"` works.
+
 ### Changed
 
 - `@session`, `@lang`, `@choice`, `@js` and `@vite` are directives only when followed by parentheses, so an address such as `hello@js.org` stays text.
