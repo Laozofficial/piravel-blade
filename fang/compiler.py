@@ -703,8 +703,10 @@ def _balancedEnd(source: str, openIndex: int) -> int:
 
 # Component tags --------------------------------------------------------------------------------------
 
-_SELF_CLOSING = re.compile(r"<x-(?P<name>[\w\-.:]+)(?P<attributes>(?:\s+[^<>]*?)?)\s*/>", re.S)
-_OPENING = re.compile(r"<x-(?P<name>[\w\-.:]+)(?P<attributes>(?:\s+[^<>]*?)?)\s*(?<!/)>", re.S)
+# Attributes may hold < and > inside their quotes: :value="old('name', $user->name)"
+_TAG_ATTRIBUTES = r"(?P<attributes>(?:\s+(?:[^<>\"']|\"[^\"]*\"|'[^']*')*?)?)"
+_SELF_CLOSING = re.compile(r"<x-(?P<name>[\w\-.:]+)" + _TAG_ATTRIBUTES + r"\s*/>", re.S)
+_OPENING = re.compile(r"<x-(?P<name>[\w\-.:]+)" + _TAG_ATTRIBUTES + r"\s*(?<!/)>", re.S)
 _CLOSING = re.compile(r"</x-(?P<name>[\w\-.:]+)\s*>")
 _ATTRIBUTE = re.compile(
     r"(?P<name>[:@]?[:\w\-.]+)(?:\s*=\s*(?P<value>\"[^\"]*\"|'[^']*'|[^\s\"'=<>`]+))?", re.S)

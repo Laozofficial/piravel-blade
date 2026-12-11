@@ -84,3 +84,16 @@ def test_dynamic_component_picks_its_component_while_rendering(tmp_path):
         '<div class="info">Hi</div>'
     with pytest.raises(SyntaxError, match="needs the component to render"):
         fang.renderString('<x-dynamic-component type="info" />')
+
+
+def test_component_attributes_may_hold_arrows_and_comparisons(tmp_path):
+    components = tmp_path / "components"
+    components.mkdir()
+    (components / "field.fang.html").write_text("<input {{ $attributes }}>", encoding="utf-8")
+    (components / "box.fang.html").write_text("<div {{ $attributes }}>{{ $slot }}</div>", encoding="utf-8")
+    fang = Fang([tmp_path])
+    user = {"name": "Ada", "age": 36}
+    rendered = fang.renderString('<x-field name="name" :value="$user->name" required />', {"user": user})
+    assert rendered == '<input name="name" value="Ada" required>'
+    rendered = fang.renderString("<x-box :adult='$user->age > 18'>{{ $user->name }}</x-box>", {"user": user})
+    assert rendered == '<div adult>Ada</div>'
