@@ -71,6 +71,10 @@ class Fang:
         this.customDirectives: dict[str, Callable[[str], str]] = {}
         this.composers: list[tuple[str, Callable[[View], Any]]] = []
         this._compiled: dict[str, tuple[float, Any, Compiled]] = {}
+        # With watchFiles off a template is found and read once, then served from memory without
+        # asking the disk whether it changed. For production, where files change only on deploy.
+        this.watchFiles: bool = True
+        this._byName: dict[str, tuple[Any, Compiled, Path]] = {}
         this._strings: dict[str, tuple[Any, Compiled]] = {}
         # Hooks the framework fills in; sensible defaults so templates render anywhere
         this.csrfToken: Callable[[], str] = lambda: ""
@@ -111,6 +115,7 @@ class Fang:
         The expression arrives already translated (`$x.y` is valid Python by then)."""
         this.customDirectives[name] = lambda raw: handler(translate(raw) if raw else "")
         this._compiled.clear()
+        this._byName.clear()
         this._strings.clear()
         return this
 
@@ -121,6 +126,7 @@ class Fang:
         this.customDirectives[f"else{name}"] = lambda raw: "else:"
         this.customDirectives[f"end{name}"] = lambda raw: ""
         this._compiled.clear()
+        this._byName.clear()
         this._strings.clear()
         return this
 
@@ -167,6 +173,7 @@ class Fang:
 
     def flushCache(this) -> None:
         this._compiled.clear()
+        this._byName.clear()
         this._strings.clear()
         if this.cachePath and this.cachePath.is_dir():
             for file in this.cachePath.glob("*.py"):
@@ -175,11 +182,17 @@ class Fang:
     # Compilation cache ------------------------------------------------------------------------
 
     def compiled(this, name: str) -> tuple[Any, Compiled, Path]:
+        if not this.watchFiles:
+            known = this._byName.get(name)
+            if known is not None:
+                return known
         path = this.find(name)
         key = str(path)
         modified = path.stat().st_mtime
         cached = this._compiled.get(key)
         if cached and cached[0] == modified:
+            if not this.watchFiles:
+                this._byName[name] = (cached[1], cached[2], path)
             return cached[1], cached[2], path
         source = path.read_text(encoding="utf-8")
         compiledTemplate = Compiler(this.customDirectives).compile(source, name)
@@ -190,6 +203,8 @@ class Fang:
             digest = hashlib.sha1(key.encode("utf-8")).hexdigest()
             (this.cachePath / f"{digest}.py").write_text(
                 f"# {path}\n" + compiledTemplate.python, encoding="utf-8")
+        if not this.watchFiles:
+            this._byName[name] = (code, compiledTemplate, path)
         return code, compiledTemplate, path
 
     def compiledString(this, source: str, name: str) -> tuple[Any, Compiled]:
