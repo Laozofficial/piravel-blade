@@ -11,6 +11,12 @@ read and patched:
 
 ## [Unreleased]
 
+## [0.0.6]
+
+### Added
+
+- `fang.watchFiles = False` reads each template once and serves it from memory, without asking the disk on every render whether the file changed. For production, where templates change only on deploy. `flushCache()` makes Fang read them again. The default is unchanged: templates are watched.
+
 ## [0.0.5] - 2026-12-11
 
 ### Added
